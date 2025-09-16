@@ -45,8 +45,15 @@ class ExtConfig {
   /**
    * Inertia configuration
    */
-  static get inertia(): { pagesDirectory: string } {
+  static get inertia(): { pagesDirectories: string[] } {
     return workspace.getConfiguration(this.CONFIG_NAME).inertia
+  }
+
+  /**
+   * App configuration
+   */
+  static get app(): { controllersDirectories: string[] } {
+    return workspace.getConfiguration(this.CONFIG_NAME).app
   }
 }
 

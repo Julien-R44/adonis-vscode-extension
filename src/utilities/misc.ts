@@ -7,19 +7,17 @@ import type { Controller } from '../types'
 import type { AdonisProject } from '../types/projects'
 
 export function controllerMagicStringToPath(project: AdonisProject, controller: Controller) {
-  let controllersDirectory = ''
+  const directories = project.isAdonis5()
+    ? ['app/Controllers/Http', 'app/controllers']
+    : ['app/controllers', 'app/Controllers/Http']
 
-  if (project.isAdonis5()) {
-    controllersDirectory = 'app/Controllers/Http'
-  } else if (project.isAdonis6()) {
-    controllersDirectory = 'app/controllers'
-  }
+  for (const dir of directories) {
+    const absPath = join(project.path, dir)
+    const path = `${join(absPath, controller.namespace || '', controller.name)}.ts`
 
-  const absPath = join(project.path, controllersDirectory)
-  const path = `${join(absPath, controller.namespace || '', controller.name)}.ts`
-
-  if (fs.existsSync(path)) {
-    return slash(path)
+    if (fs.existsSync(path)) {
+      return slash(path)
+    }
   }
 
   return null

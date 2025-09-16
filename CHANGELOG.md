@@ -1,5 +1,10 @@
 # Change Log
 
+## 1.3.2
+
+- Replaced vscode config `adonisjs.inertia.pagesDirectory` by `adonisjs.inertia.pagesDirectories` to support inertia page resolver working with multiple directories.
+- Added vscode config `adonisjs.app.controllersDirectories` to support projects using modules with multiple controllers directories via `@adonisjs-community/modules`.
+
 ## 1.3.1
 
 - Handle case where the `node_modules` folder is not present in your project and an error is shown in the output panel when executing an ace command. This is now fixed and the extension will instead display a small warning `Please install your dependencies`.

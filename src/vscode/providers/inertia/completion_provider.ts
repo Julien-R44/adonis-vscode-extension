@@ -18,7 +18,7 @@ export class InertiaCompletionProvider implements CompletionItemProvider {
     return InertiaSuggester.getInertiaSuggestions({
       text,
       project,
-      pagesDirectory: ExtConfig.inertia.pagesDirectory,
+      pagesDirectories: ExtConfig.inertia.pagesDirectories,
     })
   }
 

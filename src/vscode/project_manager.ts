@@ -37,7 +37,7 @@ export default class ProjectManager {
    * Log all found projects in the output channel
    */
   static #logFoundProjects() {
-    const projetsDetails = this.#projects
+    const projectsDetails = this.#projects
       .map((project) => {
         return dedent`
           - Path : ${project.path}
@@ -48,7 +48,7 @@ export default class ProjectManager {
 
     Logger.info(
       `Found ${this.#projects.length} AdonisJS project(s) :
-      ${projetsDetails}`
+      ${projectsDetails}`
     )
   }
 

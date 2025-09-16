@@ -1,5 +1,7 @@
 import dedent from 'dedent'
-import { window } from 'vscode'
+import { ExtensionMode, window } from 'vscode'
+
+import { getExtensionContext } from './extension'
 
 export class Logger {
   static #channel = window.createOutputChannel('AdonisJS')
@@ -7,6 +9,14 @@ export class Logger {
   static #baseLog(message: string) {
     const timestamp = new Date().toISOString().replace(/T/, ' ').replace(/\..+/, '').split(' ')[1]
     this.#channel.appendLine(`[${timestamp}] ${dedent(message)}`)
+  }
+
+  static debug(message: string) {
+    if (getExtensionContext().extensionMode !== ExtensionMode.Development) {
+      return
+    }
+
+    this.#baseLog(`[DEBUG] ${message}`)
   }
 
   static info(message: string) {

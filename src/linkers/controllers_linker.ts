@@ -37,26 +37,24 @@ export class ControllersLinker {
         return { controllerPath: null, controller: null, position }
       }
 
-      let controllersDirectory = ''
+      const directories = options.project.isAdonis5()
+        ? ['app/Controllers/Http', 'app/controllers']
+        : ['app/controllers', 'app/Controllers/Http']
 
-      if (options.project.isAdonis5()) {
-        controllersDirectory = 'app/Controllers/Http'
-      } else if (options.project.isAdonis6()) {
-        controllersDirectory = 'app/controllers'
+      for (const dir of directories) {
+        const absPath = join(options.project.path, dir)
+        const filePath = `${join(absPath, controller.namespace || '', controller.name)}.ts`
+
+        if (existsSync(filePath)) {
+          return {
+            controller,
+            controllerPath: filePath,
+            position,
+          }
+        }
       }
 
-      const absPath = join(options.project.path, controllersDirectory)
-      const filePath = `${join(absPath, controller.namespace || '', controller.name)}.ts`
-
-      if (!existsSync(filePath)) {
-        return { controller, controllerPath: null, position }
-      }
-
-      return {
-        controller,
-        controllerPath: filePath,
-        position,
-      }
+      return { controller, controllerPath: null, position }
     })
 
     return Promise.all(promises)
