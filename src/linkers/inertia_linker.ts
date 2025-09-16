@@ -1,6 +1,7 @@
 import fg from 'fast-glob'
 import { join } from 'node:path'
 
+import { Logger } from '#vscode/logger'
 import { slash } from '../utilities/index'
 import { inertiaRegex } from '../utilities/regexes'
 import type { InertiaLink } from '../types/linkers'
@@ -24,42 +25,82 @@ export class InertiaLinker {
   static async getLinks(options: {
     fileContent: string
     project: AdonisProject
-    pagesDirectory: string
+    pagesDirectories: string[]
   }): Promise<InertiaLink[]> {
+    Logger.debug(
+      `[InertiaLinker] pagesDirectories=${JSON.stringify(options.pagesDirectories)} project=${options.project.path}`
+    )
     const matches = options.fileContent.matchAll(inertiaRegex) || []
 
     const matchesArray = Array.from(matches)
 
     const promises = matchesArray.map(async (match) => {
-      const fileName = match[1]!.replace(/"|'/g, '').replace(/\./g, '/')
+      const pageName = match[1]!.replace(/"|'/g, '').replace(/\./g, '/')
 
-      const fullName = join(
-        options.project.path,
-        options.pagesDirectory,
-        `${fileName}.{vue,jsx,tsx,svelte}`
+      const pathPatterns = options.pagesDirectories.map((dir) =>
+        slash(join(options.project.path, dir, `${pageName}.{vue,jsx,tsx,svelte}`))
       )
 
-      const pattern = slash(fullName)
+      Logger.debug(
+        `[InertiaLinker] looking for page via path pageName="${pageName}" pathPatterns=${JSON.stringify(
+          pathPatterns
+        )}`
+      )
 
-      const files = await fg(pattern, {
+      const filesViaPath = await fg(pathPatterns, {
         onlyFiles: true,
         caseSensitiveMatch: false,
         cwd: slash(options.project.path),
       })
+
+      Logger.debug(
+        `[InertiaLinker] matched files via path for pageName="${pageName}": ${JSON.stringify(filesViaPath)}`
+      )
 
       const position = InertiaLinker.#matchIndexToPosition({
         fileContent: options.fileContent,
         match,
       })
 
-      if (!files.length) {
-        return { templatePath: null, position }
+      if (filesViaPath.length) {
+        return {
+          templatePath: slash(filesViaPath[0]!),
+          position,
+        }
       }
 
-      return {
-        templatePath: slash(files[0]!),
-        position,
+      const fileName = pageName.split('/').pop()!
+
+      const wildcardPatterns = options.pagesDirectories.map((dir) =>
+        slash(join(options.project.path, dir, `**/${fileName}.{vue,jsx,tsx,svelte}`))
+      )
+
+      Logger.debug(
+        `[InertiaLinker] looking for page via wildcard fileName="${fileName}" wildcardPatterns=${JSON.stringify(
+          wildcardPatterns
+        )}`
+      )
+
+      const filesViaWildcard = await fg(wildcardPatterns, {
+        onlyFiles: true,
+        caseSensitiveMatch: false,
+        cwd: slash(options.project.path),
+      })
+
+      Logger.debug(
+        `[InertiaLinker] matched files via wildcard for fileName="${fileName}": ${JSON.stringify(
+          filesViaWildcard
+        )}`
+      )
+
+      if (filesViaWildcard.length) {
+        return {
+          templatePath: slash(filesViaWildcard[0]!),
+          position,
+        }
       }
+
+      return { templatePath: null, position }
     })
 
     const result = await Promise.all(promises)

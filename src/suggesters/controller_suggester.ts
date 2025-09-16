@@ -1,8 +1,8 @@
 import fg from 'fast-glob'
 import { join, normalize, relative } from 'node:path'
 
-import { slash } from '../utilities/index'
 import type { Suggestion } from '../types'
+import { slash } from '../utilities/index'
 import type { AdonisProject } from '../types/projects'
 import { getMethodsInSourceFile } from '../utilities/misc'
 
@@ -25,30 +25,21 @@ export class ControllerSuggester {
   }
 
   /**
-   * Returns an absolute path to the app controllers directory
-   *
-   * app/controllers for Adonis 6
-   * app/Controllers/Http for Adonis 5
-   *
-   * TODO: Will need to use RC file namespaces to support custom directories
+   * Returns absolute paths to the app controllers directories
    */
-  static #getAppControllersDirectory(project: AdonisProject) {
-    let relativePath = ''
-    if (project.isAdonis6()) {
-      relativePath = 'app/controllers'
-    } else {
-      relativePath = 'app/Controllers/Http'
-    }
-
-    return join(project.path, relativePath)
+  static #getAppControllersDirectories(project: AdonisProject) {
+    const dirs = project.isAdonis6()
+      ? ['app/controllers', 'app/Controllers/Http']
+      : ['app/Controllers/Http', 'app/controllers']
+    return dirs.map((dir) => join(project.path, dir))
   }
 
   /**
    * Get all controllers file paths in the project.
    */
-  static async #getAllControllers(controllersDirectory: string) {
-    const globPattern = slash(`${controllersDirectory}/**/**.ts`)
-    return fg(globPattern, {
+  static async #getAllControllers(controllersDirectories: string[]) {
+    const globPatterns = controllersDirectories.map((dir) => slash(`${dir}/**/*.ts`))
+    return fg(globPatterns, {
       onlyFiles: true,
       caseSensitiveMatch: false,
     })
@@ -58,16 +49,9 @@ export class ControllerSuggester {
    * Given a list of controllers files and the text input, filter the files
    * to keep only the ones matching
    */
-  static #filterControllersFiles(options: {
-    controllersFiles: string[]
-    controllersDirectory: string
-    text: string
-  }) {
-    const { controllersFiles, controllersDirectory, text } = options
-
-    const regexPattern = `${controllersDirectory}/(.*)${text}(.*).ts`.replaceAll('\\', '/')
-    const regex = new RegExp(regexPattern, 'i')
-
+  static #filterControllersFiles(options: { controllersFiles: string[]; text: string }) {
+    const { controllersFiles, text } = options
+    const regex = new RegExp(`(.*)${text}(.*)\\.ts$`, 'i')
     return controllersFiles.filter((file) => regex.test(file))
   }
 
@@ -76,22 +60,22 @@ export class ControllerSuggester {
     project: AdonisProject
   }): Promise<Suggestion[]> {
     const text = this.#sanitizeInput(options.project, options.text)
-
-    const controllersDirectory = this.#getAppControllersDirectory(options.project)
-    const controllersFiles = await this.#getAllControllers(controllersDirectory)
+    const controllersDirectories = this.#getAppControllersDirectories(options.project)
+    const controllersFiles = await this.#getAllControllers(controllersDirectories)
 
     const foundFiles = this.#filterControllersFiles({
       controllersFiles,
-      controllersDirectory,
       text,
     })
 
     return foundFiles.map((file) => {
-      const controllerName = slash(relative(controllersDirectory, file).replace('.ts', ''))
+      const baseDir =
+        controllersDirectories.find((dir) => file.startsWith(dir)) || controllersDirectories[0]!
+      const controllerName = slash(relative(baseDir, file).replace('.ts', ''))
       const withSubpathPrefix = `#controllers/${controllerName}`
 
       const fileMethods = getMethodsInSourceFile(normalize(file))
-      const bulletListMethods = fileMethods.map((method) => `* ${method}`).join('\n')
+      const bulletListMethods = fileMethods.map((method) => `* ${method}`)?.join('\n')
 
       return {
         text: options.project.isAdonis6() ? withSubpathPrefix : controllerName,

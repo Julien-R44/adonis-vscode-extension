@@ -11,7 +11,7 @@ export default class InertiaLinkProvider implements DocumentLinkProvider {
     const links = await InertiaLinker.getLinks({
       fileContent: doc.getText(),
       project: project!,
-      pagesDirectory: ExtConfig.inertia.pagesDirectory,
+      pagesDirectories: ExtConfig.inertia.pagesDirectories,
     })
 
     return DocumentLinkFactory.fromViewLink(links)
